@@ -1,10 +1,9 @@
 /**
  * Gomoku browser-half store: module-level game/settings state plus the AI
- * move lifecycle. Living outside React means the conversation view can
- * unmount (tab switches) without resetting the game or interrupting an
- * in-flight AI move — the game and AI thinking continue in the background,
- * exactly the plugin's "弹窗关闭不中断对局" contract, now applied to tab
- * switches. The view subscribes via useSyncExternalStore.
+ * move lifecycle. Living outside React means the main panel can unmount
+ * (left-sidebar panel switches) without resetting the game or interrupting
+ * an in-flight AI move — the game and AI thinking continue in the background.
+ * The page subscribes via useSyncExternalStore.
  */
 import { JEV_PROVIDER, isValidJevApiKey } from '../jev-shared.ts'
 import {
@@ -64,7 +63,7 @@ export interface SideModel {
   model: string | undefined
 }
 
-/** The user-adjustable settings, kept across tab switches. */
+/** The user-adjustable settings, kept across panel switches. */
 export interface SettingsState {
   /** Page-memory only; shared by both Jev selectors, never persisted. */
   jevApiKey: string
@@ -140,10 +139,48 @@ function freshSettings(): SettingsState {
 
 let snapshot: Snapshot = { game: freshGame(), settings: freshSettings() }
 const listeners = new Set<() => void>()
+/** Timers owned by the active plugin activation (watchdogs and follow-ups). */
+const timers = new Set<number>()
+/** False only after plugin disposal; blocks late model/catalog completions. */
+let active = true
 /** Game generation: bumped on every new game; stale async results are dropped. */
 let generation = 0
 /** The in-flight move request's abort handle (cancelled on new game / teardown). */
 let abort: AbortController | null = null
+
+/** Re-arm the store when the client plugin activates. */
+export function activateStore(): void {
+  active = true
+}
+
+/** Abort in-flight work and clear every timer when the plugin unloads. */
+export function disposeStore(): void {
+  if (!active) return
+  active = false
+  generation += 1
+  requestSeq += 1
+  abort?.abort()
+  abort = null
+  for (const timer of [...timers]) window.clearTimeout(timer)
+  timers.clear()
+  snapshot = { game: freshGame(), settings: freshSettings() }
+}
+
+/** Schedule one tracked callback; the returned id can cancel it early. */
+function later(callback: () => void, delay: number): number {
+  const timer = window.setTimeout(() => {
+    timers.delete(timer)
+    callback()
+  }, delay)
+  timers.add(timer)
+  return timer
+}
+
+/** Cancel one tracked callback before it fires. */
+function cancelTimer(timer: number): void {
+  window.clearTimeout(timer)
+  timers.delete(timer)
+}
 
 /** Subscribe to store changes (useSyncExternalStore's subscribe). */
 export function subscribe(listener: () => void): () => void {
@@ -178,12 +215,14 @@ function gameOver(game: GameState): boolean {
 
 /** Publish one game state to all subscribers. */
 function commitGame(game: GameState): void {
+  if (!active) return
   snapshot = { ...snapshot, game }
   for (const listener of [...listeners]) listener()
 }
 
 /** Publish one settings state to all subscribers. */
 function commitSettings(settings: SettingsState): void {
+  if (!active) return
   snapshot = { ...snapshot, settings }
   for (const listener of [...listeners]) listener()
 }
@@ -345,7 +384,7 @@ let requestSeq = 0
 /** Run one AI move attempt for the current turn of the current game generation. */
 function scheduleAi(attempt: number = 1): void {
   const { game, settings } = snapshot
-  if (gameOver(game) || game.thinking) return
+  if (!active || gameOver(game) || game.thinking) return
   const gen = generation
   const turn = game.turn
   const model = sideModelOf(settings, turn)
@@ -373,7 +412,7 @@ function scheduleAi(attempt: number = 1): void {
   // Watchdog: if the request stays silent past the node half's own deadline
   // plus margin, abort it — the catch below then records an interruption
   // instead of leaving the board stuck on "AI 思考中" forever.
-  const watchdog = window.setTimeout(() => {
+  const watchdog = later(() => {
     if (gen === generation && seq === requestSeq) controller.abort()
   }, settings.moveTimeoutMs + WATCHDOG_MARGIN_MS)
   const system = sidePromptOf(settings, turn)
@@ -390,12 +429,12 @@ function scheduleAi(attempt: number = 1): void {
     ...(system !== undefined ? { system } : {}),
   }, controller.signal)
     .then((reply: MoveResponse) => {
-      window.clearTimeout(watchdog)
+      cancelTimer(watchdog)
       if (gen !== generation || seq !== requestSeq) return
       applyAiReply(reply, turn, gen, attempt)
     })
     .catch((error: unknown) => {
-      window.clearTimeout(watchdog)
+      cancelTimer(watchdog)
       if (gen !== generation || seq !== requestSeq) return
       const current = snapshot.game
       if (current.turn !== turn) return
@@ -445,7 +484,7 @@ function applyAiReply(reply: MoveResponse, turn: Cell, gen: number, attempt: num
       }
       commitGame(withLog)
       if (!gameOver(withLog) && isAiTurn(settings.mode, withLog.turn)) {
-        window.setTimeout(() => { if (gen === generation) scheduleAi() }, 350)
+        later(() => { if (gen === generation) scheduleAi() }, 350)
       }
       return
     }
@@ -455,7 +494,7 @@ function applyAiReply(reply: MoveResponse, turn: Cell, gen: number, attempt: num
     // so the re-entrant scheduleAi can pass its own in-flight guard.
     if (attempt < MAX_AI_ATTEMPTS) {
       commitGame({ ...game, thinking: false })
-      window.setTimeout(() => { if (gen === generation) scheduleAi(attempt + 1) }, 200)
+      later(() => { if (gen === generation) scheduleAi(attempt + 1) }, 200)
       return
     }
   }

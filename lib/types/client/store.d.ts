@@ -52,7 +52,7 @@ export interface SideModel {
     provider: string | undefined;
     model: string | undefined;
 }
-/** The user-adjustable settings, kept across tab switches. */
+/** The user-adjustable settings, kept across panel switches. */
 export interface SettingsState {
     /** Page-memory only; shared by both Jev selectors, never persisted. */
     jevApiKey: string;
@@ -87,6 +87,10 @@ export interface Snapshot {
 }
 /** A fresh empty board. */
 export declare function emptyBoard(): Board;
+/** Re-arm the store when the client plugin activates. */
+export declare function activateStore(): void;
+/** Abort in-flight work and clear every timer when the plugin unloads. */
+export declare function disposeStore(): void;
 /** Subscribe to store changes (useSyncExternalStore's subscribe). */
 export declare function subscribe(listener: () => void): () => void;
 /** The current stable snapshot (useSyncExternalStore's getSnapshot). */

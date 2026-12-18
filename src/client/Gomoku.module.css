@@ -1,13 +1,15 @@
-/* Gomoku view tab styles: per-side AI panels flanking the board column,
-   grid lines through intersections, and the composer-seat hide rule.
+/* Gomoku main-panel styles: per-side AI panels flanking the board column
+   and grid lines through intersections.
    Chrome rides the host's --dsw-alias-* tokens (light/dark adaptive) with
    local fallbacks; the board itself is a fixed warm wood surface. */
 
 .view {
   height: 100%;
   overflow-y: auto;
-  padding: 16px;
+  padding: calc(16px + var(--dsh-frame-top-clearance, 0px)) 16px 16px;
   box-sizing: border-box;
+  container-type: inline-size;
+  container-name: gomoku;
 
   /* Local design tokens: chrome (host-derived) + board (fixed, physical). */
   --border: var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.3));
@@ -31,10 +33,10 @@
   --stone-white-rim: oklch(0.99 0.005 90);
   --stone-white-core: oklch(0.86 0.015 80);
 
-  /* Accent family: amber for state/selection, cinnabar for the last move. */
-  --accent: oklch(0.72 0.12 72);
-  --accent-soft: oklch(0.72 0.12 72 / 0.22);
-  --cinnabar: oklch(0.55 0.17 30);
+  /* Host-owned accent family; the board itself remains artwork. */
+  --accent: var(--dsw-alias-state-business-primary, oklch(0.72 0.12 72));
+  --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
+  --cinnabar: var(--dsw-alias-state-warn-primary, oklch(0.55 0.17 30));
 
   /* Serif voice for the status line and panel titles. */
   --serif: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, "Times New Roman", serif;
@@ -47,6 +49,22 @@
   gap: 20px;
   max-width: 1240px;
   margin: 0 auto;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1240px;
+  margin: 0 auto 16px;
+  padding-inline-start: var(--dsh-frame-leading-clearance, 0px);
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
 }
 
 .boardColumn {
@@ -62,6 +80,8 @@
 .sidePanel {
   width: 300px;
   flex-shrink: 0;
+  min-width: 0;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -171,7 +191,7 @@
 }
 
 .jevKey input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }
 
@@ -220,7 +240,7 @@
 }
 
 .primary:hover:not(:disabled) {
-  background: oklch(0.72 0.12 72 / 0.32);
+  background: color-mix(in oklab, var(--accent) 26%, transparent);
 }
 
 /* Below-the-board action buttons: icon + label capsules. */
@@ -261,7 +281,7 @@
 }
 
 .actionPaused:hover:not(:disabled) {
-  background: oklch(0.72 0.12 72 / 0.32);
+  background: color-mix(in oklab, var(--accent) 26%, transparent);
 }
 
 .actionIcon {
@@ -405,7 +425,7 @@
 }
 
 .cell:focus-visible {
-  outline: 2px solid oklch(0.25 0.03 50 / 0.8);
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: -2px;
 }
 
@@ -621,8 +641,33 @@
 .reasoningHeader:focus-visible,
 .select:focus-visible,
 .promptTextarea:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
+}
+
+/* Keep the board primary in a narrow central panel; settings stack below. */
+@container gomoku (max-width: 960px) {
+  .inner {
+    flex-direction: column;
+  }
+
+  .inner > .boardColumn {
+    order: 0;
+    width: 100%;
+  }
+
+  .inner > .sidePanel {
+    width: 100%;
+    flex-shrink: 1;
+  }
+
+  .inner > .sidePanel:first-child {
+    order: 1;
+  }
+
+  .inner > .sidePanel:last-child {
+    order: 2;
+  }
 }
 
 /* Reduced motion: no stone pop, no pulse, no transitions. */
@@ -646,11 +691,4 @@
   .promptTextarea {
     transition: none;
   }
-}
-
-/* The view adds `.viewActive` to <html> on mount; while it is present the
-   platform's composer seat (the input bar under the conversation scrollport)
-   stays hidden so the board tab owns the whole area. */
-:global(html).viewActive :global([data-composer-seat]) {
-  display: none;
 }

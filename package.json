@@ -1,7 +1,7 @@
 {
   "name": "@singheng1992/dsh-gomoku",
-  "description": "Gomoku (five-in-a-row) for the dsh web GUI: AI move routes, model catalog, and default prompt (node half) plus the conversation-view tab with the board (browser half)",
-  "version": "0.0.5",
+  "description": "Gomoku (five-in-a-row) for the dsh web GUI: AI move routes, model catalog, and default prompt (node half) plus the left-sidebar panel with the board (browser half)",
+  "version": "0.0.6",
   "publishConfig": {
     "access": "public"
   },
@@ -37,8 +37,9 @@
       "inject": [
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-renderer",
-        "@deepseek-ai/dsh-client-ui-slots",
-        "@deepseek-ai/dsh-client-ui-conversation"
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-slots"
       ],
       "platform": "web"
     }
@@ -69,7 +70,8 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.2.1",
     "@deepseek-ai/dsh-client-locale": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-client-ui-conversation": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-client-ui-layout": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-client-ui-sidebar": "0.3.0-rc.4",
     "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.4",
     "@deepseek-ai/dsh-host-webserver": "0.3.0-rc.4",
     "@deepseek-ai/dsh-llm": "0.3.0-rc.4",
@@ -80,7 +82,8 @@
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.2.1",
     "@deepseek-ai/dsh-client-locale": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-client-ui-conversation": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-client-ui-layout": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-client-ui-sidebar": "0.3.0-rc.4",
     "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.4",
     "@deepseek-ai/dsh-host-webserver": "0.3.0-rc.4",
     "@deepseek-ai/dsh-llm": "0.3.0-rc.4",

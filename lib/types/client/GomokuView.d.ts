@@ -1,6 +1,10 @@
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client';
-import type { ConvViewProps } from '@deepseek-ai/dsh-client-ui-conversation/client';
-/** The board tab's full component props: the framework view seat + the locale seat. */
-export type GomokuViewProps = ConvViewProps & PropsLocale<'gomoku'>;
-/** The gomoku view tab body. */
-export declare function GomokuView({ t }: GomokuViewProps): import("react").JSX.Element;
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client';
+/** Actions supplied by the main-panel registration. */
+export interface GomokuViewInjected {
+    /** Leave this global panel and return to the current conversation. */
+    onBack: () => void;
+}
+/** The main-panel page's full component props: framework, actions, locale. */
+export type GomokuViewProps = PropsRuntime<'main'> & InjectFace<GomokuViewInjected> & PropsLocale<'gomoku'>;
+/** The gomoku main-panel page body. */
+export declare function GomokuView({ t, onBack }: GomokuViewProps): import("react").JSX.Element;

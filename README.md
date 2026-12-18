@@ -4,13 +4,13 @@
 
 ![dsh-gomoku](assets/screenshot.png)
 
-总是让 AI 帮你写代码、做表格？这次换它陪你下棋。`@singheng1992/dsh-gomoku` 是 DeepSeek Harness 的五子棋插件：在 DSH 侧边栏摆上一盘 15×15 的棋盘，让 DeepSeek 或任何你配置好的模型执子对弈。
+总是让 AI 帮你写代码、做表格？这次换它陪你下棋。`@singheng1992/dsh-gomoku` 是 DeepSeek Harness 的五子棋插件：从 DSH 左侧栏的插件面板列表打开中央棋盘，让 DeepSeek 或任何你配置好的模型执子对弈。
 
 这里没有搜索算法，也没有启发式剪枝——每一步落子都来自 LLM 纯粹的推理与判断，堪称对模型「思考能力」最直观的考验。最过瘾的当属双 AI 对战：让两个模型同台厮杀，谁的推理更缜密、更懂审时度势，一局见分晓。
 
 想更进一步？黑、白两方的系统提示词可以分别编辑，约束 AI 落子前的思维链，亲眼看着棋力在你的「调教」下节节攀升——输赢先不论，围观棋路、偷师几手也不亏。
 
-最贴心的是：棋盘弹窗想开就开、想关就关，对局和 AI 的思考在后台照常进行。一边用 DSH 处理正事，一边偷空落一子，摸鱼与工作两不误。
+最贴心的是：五子棋入口位于 DSH 左侧栏的插件面板列表中，随时打开或切走；对局和 AI 的思考在后台照常进行。一边用 DSH 处理正事，一边偷空落一子，摸鱼与工作两不误。
 
 ## 主要功能
 
@@ -20,7 +20,7 @@
 - **暂停与手动接管**：棋盘下方【新开局】按钮右侧的【暂停】按钮可随时中断 AI 思考（两者均为「图标 + 文字」的胶囊按钮：⟳ 新开局、⏸ 暂停、▶ 继续，暂停中按钮转为琥珀色高亮）；暂停期间你可为黑白双方轮流落子，没有步数限制，再次点击【继续】后 AI 恢复思考。
 - **固定超时与输出上限**：单次落子的端到端超时固定为 3000000 毫秒（3000 秒）、输出 token 上限固定为 32000，随每次落子请求发送，不在界面中暴露。
 - **黑白提示词分开编辑**：黑、白两方 AI 的系统提示词分别在棋盘左右两侧的面板中常驻展示、随时编辑，各自可一键恢复默认。默认提示词包含规则、术语（活二/活三/眠三/双活三/四三/防守要点等，附 JSON 示范）、强制思考流程（穷举威胁→分析候选→综合判断）与高水平 Few-shot 对弈示例（每条附返回案例）。
-- **弹窗关闭不中断对局**：棋局保存在浏览器端 store 中，关闭棋盘弹窗既不会重置棋局，也不会中断正在进行的 AI 思考，可以一边使用 Harness 主功能一边对弈。
+- **切换面板不中断对局**：棋局保存在浏览器端 store 中，从左侧栏切到其他面板既不会重置棋局，也不会中断正在进行的 AI 思考，可以一边使用 Harness 主功能一边对弈。
 - **瞬时失败自动重试**：流式响应中断（连接断开、限流等瞬时传输故障）会在尝试预算内自动重试，不会直接让整步棋失败。
 
 ## 快速安装
@@ -48,7 +48,7 @@ dsh plugin --profile demo add github:singheng1992/dsh-gomoku
 dsh plugin --profile demo add .
 # 从 tarball 安装（tarball 由 pnpm pack 生成，文件名形如 singheng1992-dsh-gomoku-<版本>.tgz）
 pnpm pack
-dsh plugin --profile demo add ./singheng1992-dsh-gomoku-0.0.5.tgz
+dsh plugin --profile demo add ./singheng1992-dsh-gomoku-0.0.6.tgz
 ```
 
 以上方式都直接使用仓库内提交的预构建产物（`lib/`），安装时不需要执行构建脚本——从 git 安装也无需在 profile 的 `pnpm-workspace.yaml` 里配置 `allowBuilds`。当前版本适配 dsh **0.3.0-rc.4**，需要 Web profile（如内置的 `web` profile）。插件使用新版 `dsh.client` 声明、`dsh-client-ui-renderer` 插槽服务、React 19，以及统一的 `@deepseek-ai/cordis` / `@deepseek-ai/schemastery` 接口；不再兼容旧的 `0.1.x` 客户端运行时。开发依赖固定为本次验证的宿主版本，升级 dsh 后应重新执行兼容性检查。
@@ -66,7 +66,7 @@ dsh --profile demo
 
 黑方、白方的模型列表均提供 **Jev**。选择后，在模型下方填写 TypeSafe API Key 并点击「使用此 Key」。未设置有效格式的 Key 时不会发起 Jev 落子请求；设置后可点击「重试」继续当前回合。可随时替换或清除 Key，两个执子方共用同一设置。
 
-Key 只在当前页面内存中保留：切换标签不丢失，刷新或关闭页面后需重新填写。插件不会将 Key 写入 localStorage、配置文件或棋局日志，也不会随其他模型的请求发送。仅在 Jev 落子时通过本地服务端转发给官方 API；请在本机或可信的 HTTPS 连接中使用。
+Key 只在当前页面内存中保留：切换左侧面板不丢失，刷新或关闭页面后需重新填写。插件不会将 Key 写入 localStorage、配置文件或棋局日志，也不会随其他模型的请求发送。仅在 Jev 落子时通过本地服务端转发给官方 API；请在本机或可信的 HTTPS 连接中使用。
 
 接入遵循 [TypeSafe 官方 API 文档](https://docs.typesafe.ai/api)，固定使用 `https://api.typesafe.ai/v1/systemone` 和 `jev-latest`。插件把棋盘与该方提示词作为决策上下文，把所有合法空点作为 Choice 候选；黑方首手仅允许天元。Jev 不生成聊天回复、思维链，也不支持本插件的 Off / High / Max 档位，因此选择 Jev 后隐藏档位选项。输出 token 上限只作用于普通聊天模型；超时仍适用于 Jev。
 
@@ -88,11 +88,11 @@ pnpm pack
 将本次构建安装到本机 Web profile：
 
 ```sh
-dsh plugin --profile web add ./singheng1992-dsh-gomoku-0.0.5.tgz
+dsh plugin --profile web add ./singheng1992-dsh-gomoku-0.0.6.tgz
 dsh --profile web
 ```
 
-若该 profile 已在运行，重启后刷新浏览器，在会话页选择「五子棋」标签。
+若该 profile 已在运行，重启后刷新浏览器，在左侧栏的插件面板列表中选择「五子棋」。
 
 ## 架构
 
@@ -179,7 +179,7 @@ row 与 col 必须是 0 到 14 的整数，且目标交叉点必须为空；违�
 
 #### Token effect
 
-辅助请求按棋盘构造成本消耗 token（约 530 个固定字符——带行列标注的棋盘加构句——外加用户编辑后的提示词）以及 `maxMoveOutputTokens`（默认 8192）。高于 `off` 的思考档位会增加模型的思考 token，计入同一个输出预算。该请求与任何 agent 对话相互独立，绝不写入会话日志。命中输出上限的回复仍会先尝试解析出完整 JSON 对象，解析失败才计为一次失败尝试。
+辅助请求按棋盘构造成本消耗 token（约 530 个固定字符——带行列标注的棋盘加构句——外加用户编辑后的提示词）以及 `maxMoveOutputTokens`（默认 32000）。高于 `off` 的思考档位会增加模型的思考 token，计入同一个输出预算。该请求与任何 agent 对话相互独立，绝不写入会话日志。命中输出上限的回复仍会先尝试解析出完整 JSON 对象，解析失败才计为一次失败尝试。
 
 #### KV Cache effect
 

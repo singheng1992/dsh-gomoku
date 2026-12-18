@@ -1,9 +1,14 @@
-/** `gomoku` namespace dictionaries for the board tab. */
+/** `gomoku` namespace dictionaries for the board panel. */
 /** Dictionary namespace owned by this plugin. */
 export declare const NS = "gomoku";
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export declare const zh: {
-    'tab.label': string;
+    'panel.label': string;
+    'panel.back': string;
+    'board.cell': string;
+    'board.empty': string;
+    'board.black': string;
+    'board.white': string;
     'jev.key.label': string;
     'jev.key.placeholder': string;
     'jev.key.replace': string;
@@ -61,7 +66,12 @@ export declare const zh: {
 export type GomokuKey = keyof typeof zh;
 /** English dictionary, checked complete against the zh key set. */
 export declare const en: {
-    'tab.label': string;
+    'panel.label': string;
+    'panel.back': string;
+    'board.cell': string;
+    'board.empty': string;
+    'board.black': string;
+    'board.white': string;
     'jev.key.label': string;
     'jev.key.placeholder': string;
     'jev.key.replace': string;
