@@ -4,7 +4,7 @@
 
 ![dsh-gomoku](assets/screenshot.png)
 
-总是让 AI 帮你写代码、做表格？这次换它陪你下棋。`@yejiming/dsh-gomoku` 是 DeepSeek Harness 的五子棋插件：在 DSH 侧边栏摆上一盘 15×15 的棋盘，让 DeepSeek 或任何你配置好的模型执子对弈。
+总是让 AI 帮你写代码、做表格？这次换它陪你下棋。`@singheng1992/dsh-gomoku` 是 DeepSeek Harness 的五子棋插件：在 DSH 侧边栏摆上一盘 15×15 的棋盘，让 DeepSeek 或任何你配置好的模型执子对弈。
 
 这里没有搜索算法，也没有启发式剪枝——每一步落子都来自 LLM 纯粹的推理与判断，堪称对模型「思考能力」最直观的考验。最过瘾的当属双 AI 对战：让两个模型同台厮杀，谁的推理更缜密、更懂审时度势，一局见分晓。
 
@@ -31,7 +31,7 @@
 
 ```sh
 # 从 npm 安装（首次使用会初始化该 profile）
-dsh plugin --profile demo add @yejiming/dsh-gomoku
+dsh plugin --profile demo add @singheng1992/dsh-gomoku
 ```
 
 ### 方式二：GitHub 源码安装
@@ -46,9 +46,9 @@ dsh plugin --profile demo add github:singheng1992/dsh-gomoku
 ```sh
 # 从本地 checkout 安装（在插件目录内执行）
 dsh plugin --profile demo add .
-# 从 tarball 安装（tarball 由 pnpm pack 生成，文件名形如 yejiming-dsh-gomoku-<版本>.tgz）
+# 从 tarball 安装（tarball 由 pnpm pack 生成，文件名形如 singheng1992-dsh-gomoku-<版本>.tgz）
 pnpm pack
-dsh plugin --profile demo add ./yejiming-dsh-gomoku-0.0.4.tgz
+dsh plugin --profile demo add ./singheng1992-dsh-gomoku-0.0.5.tgz
 ```
 
 以上方式都直接使用仓库内提交的预构建产物（`lib/`），安装时不需要执行构建脚本——从 git 安装也无需在 profile 的 `pnpm-workspace.yaml` 里配置 `allowBuilds`。当前版本适配 dsh **0.3.0-rc.4**，需要 Web profile（如内置的 `web` profile）。插件使用新版 `dsh.client` 声明、`dsh-client-ui-renderer` 插槽服务、React 19，以及统一的 `@deepseek-ai/cordis` / `@deepseek-ai/schemastery` 接口；不再兼容旧的 `0.1.x` 客户端运行时。开发依赖固定为本次验证的宿主版本，升级 dsh 后应重新执行兼容性检查。
@@ -60,7 +60,7 @@ dsh --profile demo --dump-config   # 输出中应出现 gomoku 层
 dsh --profile demo
 ```
 
-移除：`dsh plugin --profile demo remove @yejiming/dsh-gomoku` 会同时移除依赖与对应层。
+移除：`dsh plugin --profile demo remove @singheng1992/dsh-gomoku` 会同时移除依赖与对应层。
 
 ## Jev 模型
 
@@ -88,7 +88,7 @@ pnpm pack
 将本次构建安装到本机 Web profile：
 
 ```sh
-dsh plugin --profile web add ./yejiming-dsh-gomoku-0.0.3.tgz
+dsh plugin --profile web add ./singheng1992-dsh-gomoku-0.0.5.tgz
 dsh --profile web
 ```
 

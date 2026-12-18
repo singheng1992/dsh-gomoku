@@ -16,7 +16,7 @@ import { transform } from 'lightningcss'
 import { Rolldown, type UserConfig } from 'tsdown'
 
 /** Plugin id (package name), stamped into the __ModuleLoader__.load handoff. */
-const PLUGIN_ID = '@yejiming/dsh-gomoku'
+const PLUGIN_ID = '@singheng1992/dsh-gomoku'
 
 /** Package root, independent of the directory from which the build starts. */
 const PACKAGE_DIR = dirname(fileURLToPath(import.meta.url))
