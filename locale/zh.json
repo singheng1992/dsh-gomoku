@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "singheng1992/dsh-gomoku",
+    "description": "在 DSH 中与 DeepSeek 或任意已配置模型进行 15×15 五子棋对弈。"
+  }
+}

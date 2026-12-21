@@ -1,8 +1,8 @@
-// E2E (playwright-core + system Chrome): switching away from the gomoku tab
-// must not interrupt the game. Boots an AI-vs-AI game, switches to the chat
-// tab, waits, switches back, and asserts more stones were played while the
-// view was unmounted. Requires a running `dsh web` instance (edit BASE).
-// Usage: node tests/e2e/tab-continuity.mjs
+// E2E (playwright-core + system Chrome): switching away from the gomoku
+// left-sidebar panel must not interrupt the game. Boots an AI-vs-AI game,
+// switches to another panel, waits, switches back, and asserts more stones
+// were played while the page was unmounted. Requires a running `dsh web`
+// instance (edit BASE). Usage: node tests/e2e/panel-continuity.mjs
 import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url)
 const { chromium } = require('/Users/yejiming/.dsh/source/current/node_modules/.pnpm/playwright-core@1.61.1/node_modules/playwright-core')
 
 const BASE = process.env.GOMOKU_E2E_BASE ?? 'http://127.0.0.1:3088'
-const SESSION_TITLE = process.env.GOMOKU_E2E_SESSION ?? '安装dsh-gomoku插件到项目'
+const OTHER_PANEL = process.env.GOMOKU_E2E_OTHER_PANEL ?? '插件'
 const browser = await chromium.launch({
   executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
@@ -30,24 +30,14 @@ step('load page')
 await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 30000 })
 await page.waitForTimeout(4000)
 
-step('open a session so the conversation tabs exist')
-const opened = await page.evaluate((title) => {
-  const el = [...document.querySelectorAll('*')].find(e => e.textContent?.trim() === title)
-  if (!el) return false
-  (el.closest('[role="button"],button,a') ?? el).click()
-  return true
-}, SESSION_TITLE)
-if (!opened) throw new Error(`session "${SESSION_TITLE}" not found in the sidebar`)
-await page.waitForTimeout(5000)
-
-step('open the gomoku tab and start AI vs AI')
+step('open the gomoku panel from the left sidebar and start AI vs AI')
 const started = await page.evaluate(() => {
-  const tab = [...document.querySelectorAll('[role="tab"]')].find(b => b.textContent?.includes('五子棋'))
-  if (!tab) return false
-  tab.click()
+  const panel = document.querySelector('button[aria-label="五子棋"]')
+  if (!panel) return false
+  panel.click()
   return true
 })
-if (!started) throw new Error('gomoku tab not found')
+if (!started) throw new Error('gomoku sidebar panel not found')
 await page.waitForTimeout(1500)
 const modeClicked = await page.evaluate(() => {
   const btn = [...document.querySelectorAll('button')].find(b => b.textContent?.includes('双 AI 对弈'))
@@ -59,24 +49,26 @@ await page.waitForTimeout(8000)
 const before = await stoneCount()
 console.log('stones before leaving:', before)
 
-step('switch to the chat tab and wait 10s (game continues in background)')
-await page.evaluate(() => {
-  const tab = [...document.querySelectorAll('[role="tab"]')].find(b => b.textContent?.trim() === '对话')
-  tab?.click()
-})
+step('switch to another left-sidebar panel and wait 10s (game continues in background)')
+const switched = await page.evaluate((label) => {
+  const panel = document.querySelector(`button[aria-label="${label}"]`)
+  if (!panel) return false
+  panel.click()
+  return true
+}, OTHER_PANEL)
+if (!switched) throw new Error(`other sidebar panel "${OTHER_PANEL}" not found`)
 await sleep(10_000)
 
-step('switch back to the gomoku tab')
+step('switch back to the gomoku panel')
 await page.evaluate(() => {
-  const tab = [...document.querySelectorAll('[role="tab"]')].find(b => b.textContent?.includes('五子棋'))
-  tab?.click()
+  document.querySelector('button[aria-label="五子棋"]')?.click()
 })
 await page.waitForTimeout(1500)
 const after = await stoneCount()
 console.log('stones after returning:', after)
 
 const progressed = after > before
-console.log(progressed ? 'PASS  game continued while the tab was away' : 'FAIL  game did not progress while away')
+console.log(progressed ? 'PASS  game continued while the panel was away' : 'FAIL  game did not progress while away')
 console.log('console errors:', consoleErrors.slice(0, 5))
 await browser.close()
 process.exit(progressed ? 0 : 1)

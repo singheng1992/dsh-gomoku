@@ -200,4 +200,14 @@ store.placeStone(3, 3) // black — diagonal five (3,3)..(7,7)
 store.togglePause()
 check('resume is a no-op on a settled game', store.getSnapshot().game.paused === true && store.getSnapshot().game.thinking === false)
 
+// --- plugin disposal aborts in-flight work and resets the lifecycle ---
+globalThis.fetch = (_url, options) => new Promise((_, reject) => {
+  options.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+})
+store.newGame('both')
+store.disposeStore()
+check('dispose aborts in-flight work and resets the game', store.getSnapshot().game.thinking === false
+  && store.getSnapshot().game.moveCount === 0)
+store.activateStore()
+
 process.exit(failures === 0 ? 0 : 1)

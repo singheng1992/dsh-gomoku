@@ -1,11 +1,16 @@
-/** `gomoku` namespace dictionaries for the board tab. */
+/** `gomoku` namespace dictionaries for the board panel. */
 
 /** Dictionary namespace owned by this plugin. */
 export const NS = 'gomoku'
 
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
-  'tab.label': '五子棋',
+  'panel.label': '五子棋',
+  'panel.back': '返回会话',
+  'board.cell': '第 {row} 行第 {col} 列，{state}',
+  'board.empty': '空位',
+  'board.black': '黑子',
+  'board.white': '白子',
   'jev.key.label': 'Jev API Key',
   'jev.key.placeholder': '输入 TypeSafe API Key',
   'jev.key.replace': '输入新 Key 以替换',
@@ -65,7 +70,12 @@ export type GomokuKey = keyof typeof zh
 
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
-  'tab.label': 'Gomoku',
+  'panel.label': 'Gomoku',
+  'panel.back': 'Back to conversation',
+  'board.cell': 'Row {row}, column {col}: {state}',
+  'board.empty': 'empty',
+  'board.black': 'black stone',
+  'board.white': 'white stone',
   'jev.key.label': 'Jev API Key',
   'jev.key.placeholder': 'Enter your TypeSafe API key',
   'jev.key.replace': 'Enter a new key to replace it',

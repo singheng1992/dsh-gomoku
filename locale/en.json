@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "singheng1992/dsh-gomoku",
+    "description": "Play a 15×15 gomoku game against DeepSeek or any configured model inside DSH."
+  }
+}

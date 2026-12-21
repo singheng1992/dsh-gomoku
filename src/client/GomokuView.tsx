@@ -1,22 +1,15 @@
 /**
- * The gomoku conversation view: the board tab content. Three columns —
- * black's AI panel (model, thinking level, always-editable prompt, black
- * reasoning log) on the left, the board with the mode / new-game controls
- * below it in the middle, and white's AI panel on the right. Rendered inside
- * the conversation view ring (the same slot Trajectory occupies),
- * one-at-a-time by the session body — so the component unmounts on tab
- * switches and the game state lives in the module-level store (see store.ts),
- * never here.
- *
- * While this view is active the composer seat is hidden: the view marks the
- * document root with a class on mount and the stylesheet hides the
- * platform's composer seat (`[data-composer-seat]`) under it.
+ * The gomoku main-panel page: three columns — black's AI panel (model,
+ * thinking level, always-editable prompt, black reasoning log) on the left,
+ * the board with the mode / new-game controls below it in the middle, and
+ * white's AI panel on the right. The left-sidebar launcher selects this
+ * root-scoped page; leaving it unmounts the component, while the game state
+ * lives in the module-level store (see store.ts), never here.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
-// Type-only: pulls the ui-conversation view-slot declaration (register name)
-// and the framework-standard view props (ConvViewProps) into this program.
-import type { ConvViewProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+// Type-only: pulls the root-scoped main-panel declaration into this program.
+import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import { NS, type GomokuKey } from './locales.ts'
 import {
   BLACK, BOARD_SIZE, EMPTY, TENGEN, WHITE,
@@ -30,8 +23,14 @@ import css from './Gomoku.module.css'
 import { JEV_PROVIDER } from '../jev-shared.ts'
 import { JevKeyEditor } from './JevKeyEditor.tsx'
 
-/** The board tab's full component props: the framework view seat + the locale seat. */
-export type GomokuViewProps = ConvViewProps & PropsLocale<'gomoku'>
+/** Actions supplied by the main-panel registration. */
+export interface GomokuViewInjected {
+  /** Leave this global panel and return to the current conversation. */
+  onBack: () => void
+}
+
+/** The main-panel page's full component props: framework, actions, locale. */
+export type GomokuViewProps = PropsRuntime<'main'> & InjectFace<GomokuViewInjected> & PropsLocale<'gomoku'>
 
 const MODES: readonly { value: GameMode; key: GomokuKey }[] = [
   { value: 'black', key: 'mode.black' },
@@ -100,7 +99,7 @@ function BoardHint({ paused, opening, mode, t }: {
 
 /** One intersection: clickable when it is the human's turn. */
 function CellButton({
-  row, col, cell, last, playable, preview, onClick,
+  row, col, cell, last, playable, preview, onClick, t,
 }: {
   row: number
   col: number
@@ -110,15 +109,18 @@ function CellButton({
   /** The stone color shown as a ghost on hover (the side about to move). */
   preview: Cell
   onClick: (row: number, col: number) => void
+  t: PropsLocale<'gomoku'>['t']
 }) {
   const index = row * BOARD_SIZE + col
+  const state = cell === BLACK ? t('board.black') : cell === WHITE ? t('board.white') : t('board.empty')
+  const label = t('board.cell', { row: row + 1, col: col + 1, state })
   return (
     <button
       type="button"
       className={css.cell}
       disabled={!playable}
-      aria-label={`${row},${col}`}
-      title={`${row},${col}`}
+      aria-label={label}
+      title={label}
       onClick={() => onClick(row, col)}
     >
       {cell !== EMPTY && <span className={`${css.stone} ${cell === BLACK ? css.stoneBlack : css.stoneWhite}${last ? ` ${css.lastMove}` : ''}`} />}
@@ -295,6 +297,7 @@ function SidePanel({
               key={level.value}
               type="button"
               className={`${css.segButton}${thinking === level.value ? ` ${css.segActive}` : ''}`}
+              aria-pressed={thinking === level.value}
               onClick={() => onThinkingChange(level.value)}
             >
               {t(level.key)}
@@ -338,8 +341,8 @@ function SidePanel({
   )
 }
 
-/** The gomoku view tab body. */
-export function GomokuView({ t }: GomokuViewProps) {
+/** The gomoku main-panel page body. */
+export function GomokuView({ t, onBack }: GomokuViewProps) {
   const { game, settings } = useSyncExternalStore(subscribe, getSnapshot)
   // Reasoning log entries start collapsed; clicking a header expands it.
   // Keyed by move number (unique per side), so black and white panels share
@@ -349,13 +352,6 @@ export function GomokuView({ t }: GomokuViewProps) {
   // The catalog is needed the moment a game starts; retried on remount only
   // when a previous attempt failed (loadModels is idempotent on success).
   useEffect(() => { loadModels() }, [])
-
-  // Hide the composer seat while the gomoku view is mounted (the stylesheet
-  // rules target `html.dsh-gomoku-view [data-composer-seat]`).
-  useEffect(() => {
-    document.documentElement.classList.add(css.viewActive)
-    return () => { document.documentElement.classList.remove(css.viewActive) }
-  }, [])
 
   const status = statusCopy(game, t)
   const settled = game.winner !== EMPTY || game.draw
@@ -385,6 +381,10 @@ export function GomokuView({ t }: GomokuViewProps) {
 
   return (
     <div className={css.view}>
+      <header className={css.pageHeader}>
+        <h1 className={css.pageTitle}>{t('panel.label')}</h1>
+        <button type="button" className={css.action} onClick={onBack}>{t('panel.back')}</button>
+      </header>
       <div className={css.inner}>
         <SidePanel
           title={t('panel.black')}
@@ -410,13 +410,15 @@ export function GomokuView({ t }: GomokuViewProps) {
         <div className={css.boardColumn}>
           <div className={css.statusRow}>
             <span className={`${css.statusDot} ${statusDot}`} aria-hidden="true" />
-            <div className={`${css.status}${status.error ? ` ${css.statusError}` : ''}`}>{status.text}</div>
+            <div className={`${css.status}${status.error ? ` ${css.statusError}` : ''}`} role="status" aria-live="polite">
+              {status.text}
+            </div>
             {retryableError && (
               <button type="button" className={css.retry} onClick={retryMove}>{t('status.retry')}</button>
             )}
           </div>
           <BoardHint paused={game.paused} opening={opening} mode={settings.mode} t={t} />
-          <div className={css.board} role="grid" aria-label={t('tab.label')}>
+          <div className={css.board} role="group" aria-label={t('panel.label')}>
             {game.board.map((cell, index) => {
               const row = Math.floor(index / BOARD_SIZE)
               const col = index % BOARD_SIZE
@@ -432,6 +434,7 @@ export function GomokuView({ t }: GomokuViewProps) {
                   playable={playable}
                   preview={playable ? game.turn : EMPTY}
                   onClick={placeStone}
+                  t={t}
                 />
               )
             })}
@@ -448,6 +451,7 @@ export function GomokuView({ t }: GomokuViewProps) {
                   key={mode.value}
                   type="button"
                   className={`${css.segButton}${settings.mode === mode.value ? ` ${css.segActive}` : ''}`}
+                  aria-pressed={settings.mode === mode.value}
                   onClick={() => changeMode(mode.value)}
                 >
                   {t(mode.key)}
