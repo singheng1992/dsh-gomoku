@@ -7,6 +7,8 @@ export interface ReasoningEntry {
     side: 'black' | 'white';
     /** The chosen intersection as "r,c", or null when the move failed. */
     move: string | null;
+    /** Time spent on this accepted move, in milliseconds. */
+    elapsedMs?: number;
     /** The model's reasoning text for this attempt. */
     reasoning: string;
     /** The failure message when this attempt did not produce a move. */
@@ -37,6 +39,12 @@ export interface GameState {
     log: ReasoningEntry[];
     /** Played stones so far (for log labels). */
     moveCount: number;
+    /** Start time of the current turn (wall-clock milliseconds). */
+    turnStartedAt: number;
+    /** Accumulated time for accepted black moves, in milliseconds. */
+    blackTimeMs: number;
+    /** Accumulated time for accepted white moves, in milliseconds. */
+    whiteTimeMs: number;
 }
 /** One provider group from the node half's model catalog. */
 export interface ModelGroup {

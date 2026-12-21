@@ -309,6 +309,22 @@
   color: var(--error);
 }
 
+.gameTimes {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  color: var(--text-secondary, var(--text-muted));
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.moveTime {
+  margin-left: auto;
+  color: var(--text-secondary, var(--text-muted));
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* State dot: stone color for the side to move, amber for paused/thinking,
    red for errors, neutral for a draw. */
 .statusDot {

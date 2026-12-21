@@ -46,6 +46,9 @@ export declare const zh: {
     'reasoning.move': string;
     'reasoning.expand': string;
     'reasoning.collapse': string;
+    'time.black': string;
+    'time.white': string;
+    'time.total': string;
     'status.retry': string;
     'status.interrupted': string;
     'status.turn.black': string;
@@ -109,6 +112,9 @@ export declare const en: {
     'reasoning.move': string;
     'reasoning.expand': string;
     'reasoning.collapse': string;
+    'time.black': string;
+    'time.white': string;
+    'time.total': string;
     'status.retry': string;
     'status.interrupted': string;
     'status.turn.black': string;

@@ -20,6 +20,8 @@ export interface ReasoningEntry {
   side: 'black' | 'white'
   /** The chosen intersection as "r,c", or null when the move failed. */
   move: string | null
+  /** Time spent on this accepted move, in milliseconds. */
+  elapsedMs?: number
   /** The model's reasoning text for this attempt. */
   reasoning: string
   /** The failure message when this attempt did not produce a move. */
@@ -48,6 +50,12 @@ export interface GameState {
   log: ReasoningEntry[]
   /** Played stones so far (for log labels). */
   moveCount: number
+  /** Start time of the current turn (wall-clock milliseconds). */
+  turnStartedAt: number
+  /** Accumulated time for accepted black moves, in milliseconds. */
+  blackTimeMs: number
+  /** Accumulated time for accepted white moves, in milliseconds. */
+  whiteTimeMs: number
 }
 
 /** One provider group from the node half's model catalog. */
@@ -116,6 +124,9 @@ function freshGame(): GameState {
     lastMove: null,
     log: [],
     moveCount: 0,
+    turnStartedAt: Date.now(),
+    blackTimeMs: 0,
+    whiteTimeMs: 0,
   }
 }
 
@@ -245,6 +256,7 @@ function placed(game: GameState, row: number, col: number): GameState | null {
   }
   const board = [...game.board] as Cell[]
   const color = game.turn
+  const elapsedMs = Math.max(0, Date.now() - game.turnStartedAt)
   board[row * BOARD_SIZE + col] = color
   const base: GameState = {
     ...game,
@@ -252,6 +264,9 @@ function placed(game: GameState, row: number, col: number): GameState | null {
     lastMove: { row, col },
     moveCount: game.moveCount + 1,
     turn: color === BLACK ? WHITE : BLACK,
+    turnStartedAt: Date.now(),
+    blackTimeMs: game.blackTimeMs + (color === BLACK ? elapsedMs : 0),
+    whiteTimeMs: game.whiteTimeMs + (color === WHITE ? elapsedMs : 0),
   }
   if (winsAt(board, row, col)) return { ...base, winner: color }
   if (!hasEmpty(board)) return { ...base, draw: true }
@@ -311,7 +326,13 @@ export function placeStone(row: number, col: number): void {
   if (!game.paused && !isHumanTurn(settings.mode, game.turn)) return
   const next = placed(game, row, col)
   if (next === null) return
-  commitGame(next)
+  const elapsedMs = next.turnStartedAt - game.turnStartedAt
+  commitGame({
+    ...next,
+    log: [...next.log, {
+      n: next.moveCount, side: sideOf(game.turn), move: `${row},${col}`, reasoning: '', elapsedMs,
+    }],
+  })
   if (!gameOver(next) && !next.paused && isAiTurn(settings.mode, next.turn)) scheduleAi()
 }
 
@@ -479,6 +500,7 @@ function applyAiReply(reply: MoveResponse, turn: Cell, gen: number, attempt: num
           n: next.moveCount,
           side: sideOf(turn),
           move: `${reply.move.row},${reply.move.col}`,
+          elapsedMs: Math.max(0, Date.now() - game.turnStartedAt),
           reasoning: reply.reasoning ?? '',
         }],
       }

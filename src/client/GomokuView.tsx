@@ -327,6 +327,7 @@ function SidePanel({
                   {t('reasoning.move', { n: entry.n })}
                   {entry.move !== null && <span className={css.reasoningCoord}>{entry.move}</span>}
                 </span>
+                {entry.move !== null && entry.elapsedMs !== undefined && <span className={css.moveTime}>{formatDuration(entry.elapsedMs)}</span>}
                 {entry.interrupted === true && <span className={css.errorText}>{t('status.interrupted')}</span>}
                 {entry.error !== undefined && entry.interrupted !== true && <span className={css.errorText}>{entry.error}</span>}
               </button>
@@ -339,6 +340,15 @@ function SidePanel({
       </div>
     </div>
   )
+}
+
+/** Render a duration as mm:ss, or h:mm:ss for longer games. */
+function formatDuration(milliseconds: number): string {
+  const seconds = Math.floor(milliseconds / 1000)
+  const ss = String(seconds % 60).padStart(2, '0')
+  const minutes = Math.floor(seconds / 60)
+  if (minutes >= 60) return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}:${ss}`
+  return `${String(minutes).padStart(2, '0')}:${ss}`
 }
 
 /** The gomoku main-panel page body. */
@@ -418,6 +428,10 @@ export function GomokuView({ t, onBack }: GomokuViewProps) {
             )}
           </div>
           <BoardHint paused={game.paused} opening={opening} mode={settings.mode} t={t} />
+          <div className={css.gameTimes} aria-label={t('time.total')}>
+            <span>{t('time.black')}: {formatDuration(game.blackTimeMs)}</span>
+            <span>{t('time.white')}: {formatDuration(game.whiteTimeMs)}</span>
+          </div>
           <div className={css.board} role="group" aria-label={t('panel.label')}>
             {game.board.map((cell, index) => {
               const row = Math.floor(index / BOARD_SIZE)
